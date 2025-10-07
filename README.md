@@ -2,8 +2,6 @@
 
 A pure Nostr Wallet Connect (NWC) implementation playground for testing all NWC commands with Bitcoin Connect integration.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/krrish-sehgal/nwc-playground)
-
 ## 🚀 Features
 
 - **Pure NWC Implementation** - Direct NWC protocol without WebLN abstraction
@@ -163,7 +161,7 @@ MIT License - feel free to use this project however you'd like!
 
 Built by [@krrish-sehgal](https://github.com/krrish-sehgal)
 
-Lightning Address: `duescraper50@walletofsatoshi.com`
+Zap Me: `duescraper50@walletofsatoshi.com`
 
 ---
 
