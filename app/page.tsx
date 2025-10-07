@@ -12,6 +12,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LockKeyhole } from "lucide-react";
 
 // Dynamic imports to prevent SSR issues with Bitcoin Connect
 const NWCConnectForm = dynamic(
@@ -54,6 +55,59 @@ const ZapInterface = dynamic(
 );
 
 export default function Page() {
+  const [isWalletConnected, setIsWalletConnected] = useState(false);
+  const [activeTab, setActiveTab] = useState("connect");
+
+  useEffect(() => {
+    // Check if wallet is connected
+    const checkConnection = () => {
+      const bcConfig = localStorage.getItem("bc:config");
+      if (bcConfig) {
+        try {
+          const config = JSON.parse(bcConfig);
+          setIsWalletConnected(!!config.nwcUrl);
+        } catch (e) {
+          setIsWalletConnected(false);
+        }
+      } else {
+        setIsWalletConnected(false);
+      }
+    };
+
+    checkConnection();
+
+    // Listen for storage changes
+    const handleStorageChange = () => {
+      checkConnection();
+    };
+
+    // Listen for disconnect events
+    const handleDisconnect = () => {
+      setIsWalletConnected(false);
+      setActiveTab("connect");
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+    window.addEventListener("bc:disconnected", handleDisconnect);
+
+    // Check periodically for connection status
+    const interval = setInterval(checkConnection, 1000);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+      window.removeEventListener("bc:disconnected", handleDisconnect);
+      clearInterval(interval);
+    };
+  }, []);
+
+  const handleTabChange = (value: string) => {
+    if ((value === "commands" || value === "zap") && !isWalletConnected) {
+      // Don't allow switching to these tabs without wallet connection
+      return;
+    }
+    setActiveTab(value);
+  };
+
   return (
     <main className="min-h-[100svh] p-6">
       <div className="w-full max-w-[1800px] mx-auto space-y-6">
@@ -67,11 +121,33 @@ export default function Page() {
           <ThemeToggle />
         </header>
 
-        <Tabs defaultValue="connect" className="w-full">
+        <Tabs
+          value={activeTab}
+          onValueChange={handleTabChange}
+          className="w-full"
+        >
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="connect">Wallet Info</TabsTrigger>
-            <TabsTrigger value="commands">Test Commands</TabsTrigger>
-            <TabsTrigger value="zap">⚡ Zap Me</TabsTrigger>
+            <TabsTrigger
+              value="commands"
+              disabled={!isWalletConnected}
+              className="relative"
+            >
+              Test Commands
+              {!isWalletConnected && (
+                <LockKeyhole className="h-3 w-3 ml-1.5 opacity-50" />
+              )}
+            </TabsTrigger>
+            <TabsTrigger
+              value="zap"
+              disabled={!isWalletConnected}
+              className="relative"
+            >
+              ⚡ Zap Me
+              {!isWalletConnected && (
+                <LockKeyhole className="h-3 w-3 ml-1.5 opacity-50" />
+              )}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="connect" className="space-y-4">
@@ -79,7 +155,7 @@ export default function Page() {
               <CardHeader>
                 <CardTitle>Connect NWC Wallet</CardTitle>
                 <CardDescription>
-                  Connect your wallet and view connection details.
+                  Connect your wallet to unlock Test Commands and Zap features.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -89,11 +165,41 @@ export default function Page() {
           </TabsContent>
 
           <TabsContent value="commands" className="space-y-4">
-            <NWCCommandTester />
+            {isWalletConnected ? (
+              <NWCCommandTester />
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <LockKeyhole className="h-5 w-5" />
+                    Wallet Connection Required
+                  </CardTitle>
+                  <CardDescription>
+                    Please connect your wallet in the "Wallet Info" tab to test
+                    NWC commands.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            )}
           </TabsContent>
 
           <TabsContent value="zap" className="space-y-4">
-            <ZapInterface />
+            {isWalletConnected ? (
+              <ZapInterface />
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <LockKeyhole className="h-5 w-5" />
+                    Wallet Connection Required
+                  </CardTitle>
+                  <CardDescription>
+                    Please connect your wallet in the "Wallet Info" tab to send
+                    zaps.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            )}
           </TabsContent>
         </Tabs>
 
